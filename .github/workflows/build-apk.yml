@@ -94,27 +94,16 @@ jobs:
           p.write_text(s)
           p = root / 'java/br/com/mailagenda/Bridge.java'
           s = p.read_text()
-          s = s.replace('import java.util.concurrent.Executors;', 'import java.util.concurrent.Executors;\nimport java.util.concurrent.RejectedExecutionException;')
-          s = s.replace('    private final ExecutorService pool = Executors.newFixedThreadPool(3);', '    private final ExecutorService pool = Executors.newFixedThreadPool(3);\n    private volatile boolean closed = false;')
-          s = s.replace('    @JavascriptInterface\n    public void call(final int id, final String method, final String args) {\n        pool.execute(() -> {', '''    void close() { closed = true; pool.shutdownNow(); }
-
-              @JavascriptInterface
-              public void call(final int id, final String method, final String args) {
-                  if (closed) return;
-                  try {
-                  pool.execute(() -> {''')
-          s = s.replace('            web.post(() -> web.evaluateJavascript(js, null));\n        });\n    }', '            if (!closed) web.post(() -> { if (!closed) web.evaluateJavascript(js, null); });\n        });\n        } catch (RejectedExecutionException ignored) { }\n    }', 1)
-          dispatch_old = '''            case "accounts.notify":
+          anchor = '''            case "accounts.notify":
                 db.setNotify(a.getLong("id"), a.getBoolean("notify"));
                 return true;'''
-          dispatch_new = '''            case "accounts.sync": {
+          addition = '''            case "accounts.sync": {
                 long id = a.getLong("id");
-                Account account = db.account(id);
-                if (account == null) throw new Exception("Conta não encontrada.");
+                if (db.account(id) == null) throw new Exception("Conta não encontrada.");
                 try {
                     int novos = MailClient.syncOnce(ctx, id);
                     MainActivity.emit("mail");
-                    return new JSONObject().put("novos", novos).put("email", account.email);
+                    return new JSONObject().put("novos", novos);
                 } catch (Exception e) {
                     db.setError(id, String.valueOf(e.getMessage()));
                     throw e;
@@ -123,7 +112,9 @@ jobs:
             case "accounts.notify":
                 db.setNotify(a.getLong("id"), a.getBoolean("notify"));
                 return true;'''
-          s = s.replace(dispatch_old, dispatch_new)
+          if anchor not in s:
+              raise SystemExit('Não foi possível localizar o ponto de integração da sincronização.')
+          s = s.replace(anchor, addition, 1)
           p.write_text(s)
           html = root / 'assets/index.html'
           h = html.read_text()
