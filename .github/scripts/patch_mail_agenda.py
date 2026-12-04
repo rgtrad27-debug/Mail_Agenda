@@ -192,4 +192,10 @@ import androidx.core.content.ContextCompat;''')
     }
 '''
     m = m.replace('    @Override\n    protected void onDestroy()', insert + '\n    @Override\n    protected void onDestroy()', 1)
+
+# BiometricPrompt from AndroidX requires FragmentActivity rather than plain Activity.
+if "import androidx.fragment.app.FragmentActivity;" not in m:
+    m = m.replace("import androidx.core.content.ContextCompat;", "import androidx.core.content.ContextCompat;\\nimport androidx.fragment.app.FragmentActivity;")
+if "extends FragmentActivity" not in m:
+    m = m.replace("extends Activity", "extends FragmentActivity")
 main.write_text(m, encoding="utf-8")
