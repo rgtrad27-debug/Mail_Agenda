@@ -104,7 +104,46 @@ jobs:
                   try {
                   pool.execute(() -> {''')
           s = s.replace('            web.post(() -> web.evaluateJavascript(js, null));\n        });\n    }', '            if (!closed) web.post(() -> { if (!closed) web.evaluateJavascript(js, null); });\n        });\n        } catch (RejectedExecutionException ignored) { }\n    }', 1)
+          dispatch_old = '''            case "accounts.notify":
+                db.setNotify(a.getLong("id"), a.getBoolean("notify"));
+                return true;'''
+          dispatch_new = '''            case "accounts.sync": {
+                long id = a.getLong("id");
+                Account account = db.account(id);
+                if (account == null) throw new Exception("Conta não encontrada.");
+                try {
+                    int novos = MailClient.syncOnce(ctx, id);
+                    MainActivity.emit("mail");
+                    return new JSONObject().put("novos", novos).put("email", account.email);
+                } catch (Exception e) {
+                    db.setError(id, String.valueOf(e.getMessage()));
+                    throw e;
+                }
+            }
+            case "accounts.notify":
+                db.setNotify(a.getLong("id"), a.getBoolean("notify"));
+                return true;'''
+          s = s.replace(dispatch_old, dispatch_new)
           p.write_text(s)
+          html = root / 'assets/index.html'
+          h = html.read_text()
+          old_card = '''    +(a.error?'<div class="err">Problema: '+esc(a.error)+'</div>':'<div class="muted ok" style="margin-top:6px">'+(a.lastSync?'Última verificação: '+new Date(a.lastSync).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Aguardando primeira verificação')+'</div>')+'</div>'});'''
+          new_card = '''    +(a.error?'<div class="err">Problema: '+esc(a.error)+'</div>':'<div class="muted ok" style="margin-top:6px">'+(a.lastSync?'Última verificação: '+new Date(a.lastSync).toLocaleString('pt-BR'):'Aguardando primeira verificação')+'</div>')
+    +'<button class="btn ghost sm" style="margin-top:10px" onclick="syncAccount('+a.id+',this)">Sincronizar esta conta</button></div>'});'''
+          h = h.replace(old_card, new_card)
+          old_fn = '''async function accNotify(id,on){try{await api('accounts.notify',{id,notify:on});loadAccounts()}catch(e){toast(e.message)}}'''
+          new_fn = '''async function syncAccount(id,btn){
+  if(btn){btn.disabled=true;btn.textContent='Sincronizando…'}
+  try{
+    const r=await api('accounts.sync',{id});
+    toast(r.novos?r.novos+' nova(s) mensagem(ns) nesta conta':'Conta atualizada');
+    await loadAccounts();await loadMail();
+  }catch(e){toast('Falha na sincronização: '+e.message);await loadAccounts()}
+  finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Sincronizar esta conta'}}
+}
+async function accNotify(id,on){try{await api('accounts.notify',{id,notify:on});loadAccounts()}catch(e){toast(e.message)}}'''
+          h = h.replace(old_fn, new_fn)
+          html.write_text(h)
           PY
 
       - name: Validate JavaScript and XML
