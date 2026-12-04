@@ -120,21 +120,21 @@ jobs:
           h = html.read_text()
           old_card = '''    +(a.error?'<div class="err">Problema: '+esc(a.error)+'</div>':'<div class="muted ok" style="margin-top:6px">'+(a.lastSync?'Última verificação: '+new Date(a.lastSync).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Aguardando primeira verificação')+'</div>')+'</div>'});'''
           new_card = '''    +(a.error?'<div class="err">Problema: '+esc(a.error)+'</div>':'<div class="muted ok" style="margin-top:6px">'+(a.lastSync?'Última verificação: '+new Date(a.lastSync).toLocaleString('pt-BR'):'Aguardando primeira verificação')+'</div>')
-    +'<button class="btn ghost sm" style="margin-top:10px" onclick="syncAccount('+a.id+',this)">Sincronizar esta conta</button></div>'});'''
+         +'<button class="btn ghost sm" style="margin-top:10px" onclick="syncAccount('+a.id+',this)">Sincronizar esta conta</button></div>'});'''
           if old_card not in h:
               raise SystemExit('Não foi possível localizar o cartão da conta para inserir o botão de sincronização.')
           h = h.replace(old_card, new_card, 1)
           old_fn = '''async function accNotify(id,on){try{await api('accounts.notify',{id,notify:on});loadAccounts()}catch(e){toast(e.message)}}'''
           new_fn = '''async function syncAccount(id,btn){
-  if(btn){btn.disabled=true;btn.textContent='Sincronizando…'}
-  try{
-    const r=await api('accounts.sync',{id});
-    toast(r.novos?r.novos+' nova(s) mensagem(ns) nesta conta':'Conta atualizada');
-    await loadAccounts();await loadMail();
-  }catch(e){toast('Falha na sincronização: '+e.message);await loadAccounts()}
-  finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Sincronizar esta conta'}}
-}
-async function accNotify(id,on){try{await api('accounts.notify',{id,notify:on});loadAccounts()}catch(e){toast(e.message)}}'''
+           if(btn){btn.disabled=true;btn.textContent='Sincronizando…'}
+           try{
+             const r=await api('accounts.sync',{id});
+             toast(r.novos?r.novos+' nova(s) mensagem(ns) nesta conta':'Conta atualizada');
+             await loadAccounts();await loadMail();
+           }catch(e){toast('Falha na sincronização: '+e.message);await loadAccounts()}
+           finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Sincronizar esta conta'}}
+         }
+         async function accNotify(id,on){try{await api('accounts.notify',{id,notify:on});loadAccounts()}catch(e){toast(e.message)}}'''
           if old_fn not in h:
               raise SystemExit('Não foi possível localizar a função de notificação da conta.')
           h = h.replace(old_fn, new_fn, 1)
