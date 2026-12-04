@@ -61,8 +61,6 @@ jobs:
           </vector>
           XML
           sed -i 's/<string name="app_name">MailAgenda<\//<string name="app_name">Mail Agenda<\//' app/src/main/res/values/strings.xml
-          sed -i 's/<title>MailAgenda<\\/title>/<title>RG Mail Agenda<\\/title>/' app/src/main/assets/index.html
-          sed -i 's/\.setContentTitle("MailAgenda")/.setContentTitle("RG Mail Agenda")/' app/src/main/java/br/com/mailagenda/MailService.java
 
 
       - name: Apply stability and WebView security improvements
@@ -70,6 +68,12 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           root = Path('app/src/main')
+          p = root / 'res/values/strings.xml'
+          p.write_text(p.read_text().replace('>Mail Agenda<', '>RG Mail Agenda<'))
+          p = root / 'assets/index.html'
+          p.write_text(p.read_text().replace('<title>MailAgenda</title>', '<title>RG Mail Agenda</title>'))
+          p = root / 'java/br/com/mailagenda/MailService.java'
+          p.write_text(p.read_text().replace('.setContentTitle("MailAgenda")', '.setContentTitle("RG Mail Agenda")'))
           p = root / 'java/br/com/mailagenda/MainActivity.java'
           s = p.read_text()
           s = s.replace('    private WebView web;\n', '    private WebView web;\n    private Bridge bridge;\n')
