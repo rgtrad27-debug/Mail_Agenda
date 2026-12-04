@@ -62,6 +62,45 @@ jobs:
           XML
           sed -i 's/<string name="app_name">MailAgenda<\//<string name="app_name">Mail Agenda<\//' app/src/main/res/values/strings.xml
 
+
+      - name: Apply stability and WebView security improvements
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('app/src/main')
+          p = root / 'java/br/com/mailagenda/MainActivity.java'
+          s = p.read_text()
+          s = s.replace('    private WebView web;\\n', '    private WebView web;\\n    private Bridge bridge;\\n')
+          s = s.replace('        s.setJavaScriptEnabled(true);\\n', '        s.setJavaScriptEnabled(true);\\n        s.setSafeBrowsingEnabled(true);\\n        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);\\n')
+          s = s.replace('        web.addJavascriptInterface(new Bridge(getApplicationContext(), web), "Android");', '        bridge = new Bridge(getApplicationContext(), web);\\n        web.addJavascriptInterface(bridge, "Android");')
+          s = s.replace('        web.removeJavascriptInterface("Android");\\n        super.onDestroy();', '''        if (bridge != null) { bridge.close(); bridge = null; }
+                  if (web != null) {
+                      web.stopLoading();
+                      web.removeJavascriptInterface("Android");
+                      web.setWebChromeClient(null);
+                      web.setWebViewClient(null);
+                      ((ViewGroup) web.getParent()).removeView(web);
+                      web.removeAllViews();
+                      web.destroy();
+                      web = null;
+                  }
+                  super.onDestroy();''')
+          p.write_text(s)
+          p = root / 'java/br/com/mailagenda/Bridge.java'
+          s = p.read_text()
+          s = s.replace('import java.util.concurrent.Executors;', 'import java.util.concurrent.Executors;\\nimport java.util.concurrent.RejectedExecutionException;')
+          s = s.replace('    private final ExecutorService pool = Executors.newFixedThreadPool(3);', '    private final ExecutorService pool = Executors.newFixedThreadPool(3);\\n    private volatile boolean closed = false;')
+          s = s.replace('    @JavascriptInterface\\n    public void call(final int id, final String method, final String args) {\\n        pool.execute(() -> {', '''    void close() { closed = true; pool.shutdownNow(); }
+
+              @JavascriptInterface
+              public void call(final int id, final String method, final String args) {
+                  if (closed) return;
+                  try {
+                  pool.execute(() -> {''')
+          s = s.replace('            web.post(() -> web.evaluateJavascript(js, null));\\n        });\\n    }', '            if (!closed) web.post(() -> { if (!closed) web.evaluateJavascript(js, null); });\\n        });\\n        } catch (RejectedExecutionException ignored) { }\\n    }', 1)
+          p.write_text(s)
+          PY
+
       - name: Validate JavaScript and XML
         run: |
           python3 - <<'PY'
