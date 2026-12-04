@@ -72,8 +72,6 @@ jobs:
           p.write_text(p.read_text().replace('>Mail Agenda<', '>RG Mail Agenda<'))
           p = root / 'assets/index.html'
           p.write_text(p.read_text().replace('<title>MailAgenda</title>', '<title>RG Mail Agenda</title>'))
-          p = root / 'java/br/com/mailagenda/MailService.java'
-          p.write_text(p.read_text().replace('.setContentTitle("MailAgenda")', '.setContentTitle("RG Mail Agenda")'))
           p = root / 'java/br/com/mailagenda/MainActivity.java'
           s = p.read_text()
           s = s.replace('    private WebView web;\n', '    private WebView web;\n    private Bridge bridge;\n')
