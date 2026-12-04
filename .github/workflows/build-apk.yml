@@ -79,7 +79,7 @@ jobs:
           s = s.replace('    private WebView web;\n', '    private WebView web;\n    private Bridge bridge;\n')
           s = s.replace('        s.setJavaScriptEnabled(true);\n', '        s.setJavaScriptEnabled(true);\n        s.setSafeBrowsingEnabled(true);\n        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);\n')
           s = s.replace('        web.addJavascriptInterface(new Bridge(getApplicationContext(), web), "Android");', '        bridge = new Bridge(getApplicationContext(), web);\n        web.addJavascriptInterface(bridge, "Android");')
-          s = s.replace('        web.removeJavascriptInterface("Android");\n        super.onDestroy();', '''        if (bridge != null) { bridge.close(); bridge = null; }
+          s = s.replace('        web.removeJavascriptInterface("Android");\n        super.onDestroy();', '''        bridge = null;
                   if (web != null) {
                       web.stopLoading();
                       web.removeJavascriptInterface("Android");
